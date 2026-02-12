@@ -6,27 +6,61 @@ import { sentMessageByUser } from "../../APIs/ChatBot";
 const ChatArea = ({ toggleSidebar }) => {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
+const handleKeyPress = (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
 
-  // Handle sending message
-
-  // Handle Enter key press
-  const handleKeyPress = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
+    if (message.trim()) {
+      sendMessage();
     }
-  };
+  }
+};
+
+
 
   const sendMessage = async () => {
+    if (!message.trim()) return;
+
+    // 1️⃣ Add user message
+    const userMsg = {
+      sender: "user",
+      text: message,
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setMessage("");
+
     try {
       const resp = await sentMessageByUser(message);
+
       if (resp.success) {
-        setMessage(resp.message);
+        let aiMsg;
+
+        // 2️⃣ Normal reply
+        if (resp.reply) {
+          aiMsg = {
+            sender: "ai",
+            text: resp.reply,
+            type: "normal",
+          };
+        }
+
+        // 3️⃣ Tool reply
+        if (resp.type === "tool") {
+          aiMsg = {
+            sender: "ai",
+            text: JSON.stringify(resp.data, null, 2),
+            type: "tool",
+          };
+        }
+
+        setMessages((prev) => [...prev, aiMsg]);
       }
     } catch (error) {
       console.log(error);
     }
   };
+
   return (
     <div className="flex-1 flex flex-col">
       {/* Header */}
